@@ -40,10 +40,10 @@ class GPT2SentimentClassifier(torch.nn.Module):
   Thus, your forward() should return one logit for each of the 5 classes.
   '''
 
-  def __init__(self, config):
+  def __init__(self, config):#创建模型所需要的成员变量和子模块
     super(GPT2SentimentClassifier, self).__init__()
-    self.num_labels = config.num_labels
-    self.gpt = GPT2Model.from_pretrained()
+    self.num_labels = config.num_labels#可以理解为定义这个类的一个成员变量num_labels
+    self.gpt = GPT2Model.from_pretrained()#已经经过预训练的模型
 
     # Pretrain mode does not require updating GPT paramters.
     assert config.fine_tune_mode in ["last-linear-layer", "full-model"]
@@ -53,19 +53,25 @@ class GPT2SentimentClassifier(torch.nn.Module):
       elif config.fine_tune_mode == 'full-model':
         param.requires_grad = True
 
-    ### TODO: Create any instance variables you need to classify the sentiment of BERT embeddings.
-    ### YOUR CODE HERE
-    raise NotImplementedError
+    self.dropout = torch.nn.Dropout(config.hidden_dropout_prob)
+    self.classifier = torch.nn.Linear(
+      config.hidden_size,
+      config.num_labels
+)
 
 
-  def forward(self, input_ids, attention_mask):
+  def forward(self, input_ids, attention_mask):#对 PyTorch 模型来说，**`forward()` 基本就是最核心的函数**。它定义的是：> 输入数据进入模型以后，到底怎么一路计算得到输出。
     '''Takes a batch of sentences and returns logits for sentiment classes'''
 
-    ### TODO: The final GPT contextualized embedding is the hidden state of the last token.
-    ###       HINT: You should consider what is an appropriate return value given that
-    ###       the training loop currently uses F.cross_entropy as the loss function.
-    ### YOUR CODE HERE
-    raise NotImplementedError
+    gpt_output = self.gpt(input_ids, attention_mask)
+
+    last_token = gpt_output["last_token"]
+
+    last_token = self.dropout(last_token)
+
+    logits = self.classifier(last_token)
+
+    return logits
 
 
 
